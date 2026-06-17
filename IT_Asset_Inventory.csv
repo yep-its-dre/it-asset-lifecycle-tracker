@@ -1,0 +1,19 @@
+Device ID,Assigned To,Department,Device Type,Model,Serial Number,OS Version,Provisioned Date,Warranty Expiry,Last MDM Check-in,Status
+MBP-2022-001,Sarah Mitchell,Engineering,Laptop,MacBook Pro 14" M2,C02X93KLMN01,macOS 15.3,2022-03-15,2025-03-15,2026-02-10,Active
+MBP-2022-002,Tom Williams,Engineering,Laptop,MacBook Pro 16" M2,C02X93KLMN02,macOS 15.3,2022-01-20,2025-01-20,2026-02-09,Active
+DEL-2022-003,Marcus Johnson,Finance,Laptop,Dell Latitude 5530,DLJX93KLMN03,Windows 11 23H2,2022-06-01,2025-06-01,2026-02-08,Active
+MBA-2023-004,Jessica Martinez,Marketing,Laptop,MacBook Air 13" M2,C02Y14RTPQ04,macOS 15.3,2023-02-10,2026-02-10,2026-02-10,Active
+MBP-2023-005,Kevin Park,Engineering,Laptop,MacBook Pro 14" M3,C02Y14RTPQ05,macOS 15.3,2023-09-01,2026-09-01,2026-02-09,Active
+MBA-2023-006,Rachel Chen,Finance,Laptop,MacBook Air 15" M2,C02Y14RTPQ06,macOS 15.2,2023-04-15,2026-04-15,2026-01-05,Active
+MBP-2023-007,David Lee,Engineering,Laptop,MacBook Pro 16" M3,C02Y14RTPQ07,macOS 15.3,2023-11-01,2026-11-01,2026-02-10,Active
+LEN-2024-008,Amanda Davis,HR,Laptop,Lenovo ThinkPad X1 Carbon Gen 12,LNVZ28WVXY08,Windows 11 24H2,2024-01-15,2027-01-15,2026-02-09,Active
+MBP-2024-009,Ryan Foster,Engineering,Laptop,MacBook Pro 14" M3 Pro,C02Z28WVXY09,macOS 15.3,2024-03-01,2027-03-01,2026-02-10,Active
+DEL-2024-010,Nicole Taylor,Marketing,Laptop,Dell XPS 13 Plus,DLJZ28WVXY10,Windows 11 24H2,2024-06-01,2027-06-01,2026-02-08,Active
+MBP-2024-011,Chris Anderson,Executive,Laptop,MacBook Pro 16" M3 Max,C02Z28WVXY11,macOS 15.3,2024-02-01,2027-02-01,2026-02-10,Active
+MBA-2024-012,Laura Kim,Finance,Laptop,MacBook Air 13" M3,C02Z28WVXY12,macOS 15.3,2024-08-01,2027-08-01,2026-02-07,Active
+MBP-2024-013,James Wright,Engineering,Laptop,MacBook Pro 14" M3 Pro,C02Z28WVXY13,macOS 15.3,2024-05-15,2027-05-15,2026-02-10,Active
+LEN-2022-014,Angela Brooks,HR,Laptop,Lenovo ThinkPad T14s Gen 3,LNVX93KLMN14,Windows 10 22H2,2022-02-15,2025-02-15,2026-02-06,Active
+MBA-2023-015,Daniel Thompson,Marketing,Laptop,MacBook Air 13" M2,C02Y14RTPQ15,macOS 15.1,2023-07-01,2026-07-01,2026-01-12,Active
+MBP-2025-016,Priya Patel,Engineering,Laptop,MacBook Pro 14" M4,C02A45BCDE16,macOS 15.3,2025-01-10,2028-01-10,2026-02-10,Active
+MBA-2022-017,Brian Cooper,Finance,Laptop,MacBook Air 13" M2,C02X93KLMN17,macOS 14.5,2022-04-01,2025-04-01,2025-12-20,Active
+MBP-2023-018,Samantha Reed,Executive,Laptop,MacBook Pro 16" M3,C02Y14RTPQ18,macOS 15.3,2023-10-15,2026-10-15,2026-02-09,In Storage

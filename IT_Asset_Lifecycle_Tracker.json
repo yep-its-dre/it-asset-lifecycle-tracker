@@ -1,0 +1,168 @@
+{
+  "name": "IT Asset Lifecycle Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": 1,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Weekly Monday 9AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 200]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "id": "read-inventory",
+      "name": "Read Asset Inventory",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [300, 100],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const today = new Date();\nconst devices = $input.all().map(item => item.json);\n\nconst totalDevices = devices.length;\nconst activeDevices = devices.filter(d => d['Status'] === 'Active');\nconst inStorage = devices.filter(d => d['Status'] === 'In Storage');\n\n// Expired warranties\nconst expiredWarranty = activeDevices.filter(d => {\n  const expiry = new Date(d['Warranty Expiry']);\n  return expiry < today;\n});\n\n// Expiring within 60 days\nconst sixtyDaysOut = new Date(today.getTime() + (60 * 24 * 60 * 60 * 1000));\nconst expiringWarranty = activeDevices.filter(d => {\n  const expiry = new Date(d['Warranty Expiry']);\n  return expiry >= today && expiry <= sixtyDaysOut;\n});\n\n// MDM check-in gaps (>30 days)\nconst thirtyDaysAgo = new Date(today.getTime() - (30 * 24 * 60 * 60 * 1000));\nconst mdmGaps = activeDevices.filter(d => {\n  const lastCheckin = new Date(d['Last MDM Check-in']);\n  return lastCheckin < thirtyDaysAgo;\n});\n\n// Refresh candidates (provisioned >3 years ago)\nconst threeYearsAgo = new Date(today.getFullYear() - 3, today.getMonth(), today.getDate());\nconst refreshCandidates = activeDevices.filter(d => {\n  const provisioned = new Date(d['Provisioned Date']);\n  return provisioned < threeYearsAgo;\n});\n\n// Outdated OS (not on latest — check per platform)\nconst latestMacOS = 'macOS 15.3';\nconst latestWindows = 'Windows 11 24H2';\nconst outdatedOS = activeDevices.filter(d => {\n  const os = d['OS Version'];\n  if (os.startsWith('macOS')) return os !== latestMacOS;\n  if (os.startsWith('Windows')) return os !== latestWindows;\n  return true;\n});\n\nreturn [{\n  json: {\n    totalDevices,\n    activeCount: activeDevices.length,\n    inStorageCount: inStorage.length,\n    expiredWarranty,\n    expiringWarranty,\n    mdmGaps,\n    refreshCandidates,\n    outdatedOS\n  }\n}];"
+      },
+      "id": "analyze-fleet",
+      "name": "Analyze Fleet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [560, 100]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst today = new Date();\nconst dateStr = today.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });\nconst nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);\nconst nextDateStr = nextWeek.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });\n\nlet msg = `*:computer: IT Asset Report — ${dateStr}*\\n\\n`;\nmsg += `*Fleet Summary:* ${data.totalDevices} devices (${data.activeCount} active, ${data.inStorageCount} in storage)\\n\\n`;\n\n// Expired Warranties\nif (data.expiredWarranty.length > 0) {\n  msg += `:red_circle: *Expired Warranties: ${data.expiredWarranty.length} devices*\\n`;\n  data.expiredWarranty.forEach(d => {\n    msg += `    → ${d['Model']} (${d['Device ID']}, ${d['Assigned To']}) — expired ${d['Warranty Expiry']}\\n`;\n  });\n  msg += `\\n`;\n}\n\n// Expiring Soon\nif (data.expiringWarranty.length > 0) {\n  msg += `:warning: *Warranties Expiring Within 60 Days: ${data.expiringWarranty.length}*\\n`;\n  data.expiringWarranty.forEach(d => {\n    const daysLeft = Math.ceil((new Date(d['Warranty Expiry']) - today) / (1000 * 60 * 60 * 24));\n    msg += `    → ${d['Model']} (${d['Device ID']}, ${d['Assigned To']}) — expires in ${daysLeft} days\\n`;\n  });\n  msg += `\\n`;\n}\n\n// MDM Gaps\nif (data.mdmGaps.length > 0) {\n  msg += `:warning: *Unresponsive Devices (no MDM check-in >30 days): ${data.mdmGaps.length}*\\n`;\n  data.mdmGaps.forEach(d => {\n    const daysSince = Math.ceil((today - new Date(d['Last MDM Check-in'])) / (1000 * 60 * 60 * 24));\n    msg += `    → ${d['Model']} (${d['Device ID']}, ${d['Assigned To']}) — last seen ${daysSince} days ago\\n`;\n  });\n  msg += `\\n`;\n}\n\n// Refresh Candidates\nif (data.refreshCandidates.length > 0) {\n  msg += `:arrows_counterclockwise: *Refresh Candidates (>3 years old): ${data.refreshCandidates.length}*\\n`;\n  data.refreshCandidates.forEach(d => {\n    msg += `    → ${d['Model']} (${d['Device ID']}, ${d['Assigned To']}) — provisioned ${d['Provisioned Date']}\\n`;\n  });\n  msg += `\\n`;\n}\n\n// Outdated OS\nif (data.outdatedOS.length > 0) {\n  msg += `:large_yellow_circle: *Outdated OS (not on latest): ${data.outdatedOS.length}*\\n`;\n  data.outdatedOS.forEach(d => {\n    msg += `    → ${d['Model']} (${d['Device ID']}, ${d['Assigned To']}) — running ${d['OS Version']}\\n`;\n  });\n  msg += `\\n`;\n}\n\n// Green if nothing found in a category\nif (data.expiredWarranty.length === 0) {\n  msg += `:large_green_circle: *All warranties current*\\n`;\n}\nif (data.mdmGaps.length === 0) {\n  msg += `:large_green_circle: *All devices checking in to MDM*\\n`;\n}\nif (data.outdatedOS.length === 0) {\n  msg += `:large_green_circle: *All devices on latest OS*\\n`;\n}\n\nmsg += `\\n───────────────────\\n`;\nmsg += `_Next report: ${nextDateStr}_`;\n\nreturn [{ json: { message: msg } }];"
+      },
+      "id": "compose-message",
+      "name": "Compose Slack Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [820, 100]
+    },
+    {
+      "parameters": {
+        "channel": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#it-asset-management"
+        },
+        "text": "={{ $json.message }}",
+        "otherOptions": {}
+      },
+      "id": "send-to-slack",
+      "name": "Send to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1080, 100],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "",
+          "name": ""
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekly Monday 9AM": {
+      "main": [
+        [
+          {
+            "node": "Read Asset Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Asset Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Asset Inventory": {
+      "main": [
+        [
+          {
+            "node": "Analyze Fleet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Fleet": {
+      "main": [
+        [
+          {
+            "node": "Compose Slack Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose Slack Message": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "Portfolio Demo"
+    },
+    {
+      "name": "IT Operations"
+    }
+  ]
+}
